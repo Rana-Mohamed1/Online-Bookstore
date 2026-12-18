@@ -65,18 +65,16 @@ BEGIN
     END IF;
 END//
 
-DROP TRIGGER IF EXISTS create_publisher_order_after_update;
 CREATE TRIGGER create_publisher_order_after_update AFTER UPDATE ON Books FOR EACH ROW
 BEGIN
     DECLARE new_order_id INT;
-    IF OLD.stock_quantity > OLD.stock_threshold AND NEW.stock_quantity < NEW.stock_threshold THE
-        INSERT INTO Publisher_Orders
-            (publisher_id, order_date, status) VALUES (NEW.publisher_id, CURRENT_TIMESTAMP, 'Pending');
+    IF OLD.stock_quantity > OLD.stock_threshold AND NEW.stock_quantity < NEW.stock_threshold THEN
+        INSERT INTO Publisher_Orders (publisher_id,order_date,status) VALUES (NEW.publisher_id,CURRENT_TIMESTAMP,'Pending');
         SET new_order_id = LAST_INSERT_ID();
-        INSERT INTO Publisher_Order_Items (order_id, ISBN, quantity) VALUES(new_order_id, NEW.ISBN, 10);
+        INSERT INTO Publisher_Order_Items (order_id,ISBN,quantity)
+        VALUES (new_order_id,NEW.ISBN, 10);
     END IF;
 END//
-
 
 CREATE TRIGGER add_stock_after_publisher_confirmation AFTER UPDATE ON Publisher_Orders FOR EACH ROW
 BEGIN
