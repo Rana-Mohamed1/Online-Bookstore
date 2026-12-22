@@ -83,7 +83,7 @@ $total = 0;
     <?php endforeach; ?>
 
     <h2>Cart Total: <?php echo h($total); ?></h2>
-
+    <a href="customer_checkout.php">Proceed to Checkout</a>
 <?php endif; ?>
 
 <a href="customer_books.php">Continue Shopping</a>
