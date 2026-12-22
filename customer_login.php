@@ -56,3 +56,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customer Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="panel" style="max-width: 500px; margin: 40px auto;">
+
+    <h1>Customer Login</h1>
+
+    <?php if ($error !== ''): ?>
+        <div class="alert error">
+            <?= h($error) ?>
+        </div>
+    <?php endif; ?>
+
+    <form method="post">
+
+        <div class="field">
+            <label>Username</label>
+            <input type="text" name="username" required>
+        </div>
+
+        <div class="field">
+            <label>Password</label>
+            <input type="password" name="password" required>
+        </div>
+
+        <button type="submit" class="btn">
+            Login
+        </button>
+
+    </form>
+
+    <p>
+        Don't have an account?
+        <a href="customer_signup.php">Sign Up</a>
+    </p>
+
+</div>
+
+</body>
+</html>
