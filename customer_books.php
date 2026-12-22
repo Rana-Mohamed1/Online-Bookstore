@@ -107,6 +107,21 @@ $result = $stmt->get_result();
             Price: <?php echo h($book["selling_price"]); ?><br>
             Stock: <?php echo h($book["stock_quantity"]); ?>
         </p>
+        <form action="customer_add_to_cart.php" method="POST">
+
+          <input type="hidden" name="ISBN"
+           value="<?php echo h($book["ISBN"]); ?>">
+
+          <label>Quantity:</label>
+
+          <input type="number" name="quantity"
+           value="1" min="1"
+           max="<?php echo h($book["stock_quantity"]); ?>"
+           required>
+
+          <button type="submit">Add to Cart</button>
+
+        </form>
 
         <hr>
 
