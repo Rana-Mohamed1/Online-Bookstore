@@ -29,24 +29,24 @@ if (
     </h1>
 
     <p>You are successfully logged in.</p>
-
+    
     <h2>Online Bookstore</h2>
 
-     <p>
-      <a href="customer_books.php">Search Books</a>
-     </p>
+    <p>
+     <a href="customer_books.php">Search Books</a>
+    </p>
 
-     <p>
-      <a href="customer_cart.php">My Cart</a>
-     </p>
+    <p>
+     <a href="customer_cart.php">My Cart</a>
+    </p>
 
-     <p>
-      <a href="customer_orders.php">My Orders</a>
-     </p>
+    <p>
+     <a href="customer_orders.php">My Orders</a>
+    </p>
 
-     <a href="customer_logout.php" class="btn">
+    <a href="customer_logout.php" class="btn">
         Logout
-     </a>
+    </a>
 
 </div>
 
