@@ -25,7 +25,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $error = "Card number must contain 16 digits.";
     } elseif (empty($expiry_date)) {
         $error = "Please enter the expiry date.";
-    } else {
+        
+    } 
+     elseif ($expiry_date < date("Y-m")) {
+        $error = "Card has expired.";
+
+    }
+    else {
 
         $customer_id = $_SESSION["user_id"];
         $total_amount = 0;
