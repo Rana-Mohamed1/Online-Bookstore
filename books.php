@@ -75,32 +75,90 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'save_book') {
 
-            $isbn = trim($_POST['isbn'] ?? '');
-            $title = trim($_POST['title'] ?? '');
-            $publisherId = (int)($_POST['publisher_id'] ?? 0);
-            $year = (int)($_POST['publication_year'] ?? 0);
-            $price = (float)($_POST['selling_price'] ?? -1);
-            $category = $_POST['category'] ?? '';
-            $stock = (int)($_POST['stock_quantity'] ?? -1);
-            $threshold = (int)($_POST['stock_threshold'] ?? -1);
-            $authorsText = trim($_POST['authors'] ?? '');
+            
+$isbn = trim($_POST['isbn'] ?? '');
+$title = trim($_POST['title'] ?? '');
 
-            // Validate the entered data.
-            if (
-                $isbn === '' ||
-                $title === '' ||
-                $publisherId < 1 ||
-                $year < 1 ||
-                $price < 0 ||
-                !in_array($category, $categories, true) ||
-                $stock < 0 ||
-                $threshold < 0 ||
-                $authorsText === ''
-            ) {
-                throw new RuntimeException(
-                    'Please complete all fields with valid values. Price, stock, and threshold cannot be negative.'
-                );
-            }
+$publisherIdInput = trim($_POST['publisher_id'] ?? '');
+$yearInput = trim($_POST['publication_year'] ?? '');
+$priceInput = trim($_POST['selling_price'] ?? '');
+$category = $_POST['category'] ?? '';
+
+$stockInput = trim($_POST['stock_quantity'] ?? '');
+$thresholdInput = trim($_POST['stock_threshold'] ?? '');
+
+$authorsText = trim($_POST['authors'] ?? '');
+
+// Validate required text fields.
+if (
+    $isbn === '' ||
+    $title === '' ||
+    $authorsText === ''
+) {
+    throw new RuntimeException(
+        'ISBN, title, and author names are required.'
+    );
+}
+
+// Validate publisher ID.
+if (!ctype_digit($publisherIdInput) || (int)$publisherIdInput < 1) {
+    throw new RuntimeException('Please select a valid publisher.');
+}
+
+$publisherId = (int)$publisherIdInput;
+
+// Validate publication year.
+if (
+    !ctype_digit($yearInput) ||
+    (int)$yearInput < 1 ||
+    (int)$yearInput > (int)date('Y')
+) {
+    throw new RuntimeException(
+        'Please enter a valid publication year that is not in the future.'
+    );
+}
+
+$year = (int)$yearInput;
+
+// Validate selling price.
+if (!is_numeric($priceInput) || (float)$priceInput <= 0) {
+    throw new RuntimeException(
+        'Selling price must be greater than zero.'
+    );
+}
+
+$price = (float)$priceInput;
+
+// Validate category.
+if (!in_array($category, $categories, true)) {
+    throw new RuntimeException('Please select a valid category.');
+}
+
+// Validate stock and threshold.
+if (
+    !ctype_digit($stockInput) ||
+    !ctype_digit($thresholdInput)
+) {
+    throw new RuntimeException(
+        'Stock quantity and threshold must be non-negative integers.'
+    );
+}
+
+$stock = (int)$stockInput;
+$threshold = (int)$thresholdInput;
+
+// Check that the selected publisher exists.
+$checkPublisher = $conn->prepare(
+    'SELECT publisher_id FROM Publishers WHERE publisher_id = ?'
+);
+
+$checkPublisher->bind_param('i', $publisherId);
+$checkPublisher->execute();
+
+if (!$checkPublisher->get_result()->fetch_assoc()) {
+    throw new RuntimeException('The selected publisher does not exist.');
+}
+
 
             $editing = ($_POST['mode'] ?? 'add') === 'edit';
 
@@ -185,19 +243,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-    } catch (Throwable $e) {
+   
+} catch (Throwable $e) {
 
-        try {
-            $conn->rollback();
-        } catch (Throwable $ignored) {
-        }
-
-        if ($e instanceof mysqli_sql_exception) {
-            $error = 'Could not save the book. Check that the ISBN is unique and the selected publisher exists.';
-        } else {
-            $error = $e->getMessage();
-        }
+    try {
+        $conn->rollback();
+    } catch (Throwable $ignored) {
     }
+
+    if ($e instanceof mysqli_sql_exception) {
+
+        $errorCode = (int)$e->getCode();
+
+        if ($errorCode === 1062) {
+            $error = 'This ISBN already exists. Please enter a different ISBN.';
+        } elseif ($errorCode === 1452) {
+            $error = 'The selected publisher does not exist.';
+        } elseif ($errorCode === 1644) {
+            // Display the custom message raised by the trigger.
+            $error = $e->getMessage();
+        } else {
+            $error = 'A database error occurred while saving the book. Please check the entered information.';
+        }
+
+    } else {
+        $error = $e->getMessage();
+    }
+}
+
 }
 
 
@@ -486,7 +559,7 @@ include 'includes/header.php';
                         name="publication_year"
                         type="number"
                         min="1"
-                        max="2100"
+                        max="<?= date('Y') ?>"
                         required
                         value="<?= h($editBook['publication_year'] ?? date('Y')) ?>"
                     >
@@ -500,7 +573,7 @@ include 'includes/header.php';
                         id="price"
                         name="selling_price"
                         type="number"
-                        min="0"
+                        min="0.01"
                         step="0.01"
                         required
                         value="<?= h($editBook['selling_price'] ?? '') ?>"
