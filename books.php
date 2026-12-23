@@ -5,74 +5,38 @@ require_once 'admin_auth.php';
 $pageTitle = 'Books Management';
 $message = '';
 $error = '';
-
-$categories = [
-    'Science',
-    'Art',
-    'Religion',
-    'History',
-    'Geography'
-];
-
+$categories = ['Science','Art','Religion','History','Geography'];
 // Save authors and connect them to the book.
 function save_authors(mysqli $conn, string $isbn, string $authorsText): void {
-
-    $names = array_values(array_unique(array_filter(
-        array_map('trim', preg_split('/[,;\n]+/', $authorsText))
-    )));
-
+    $names = array_values(array_unique(array_filter(array_map('trim', preg_split('/[,;\n]+/', $authorsText)))));
     if (!$names) {
         throw new RuntimeException('Enter at least one author name.');
     }
-
-    $delete = $conn->prepare(
-        'DELETE FROM Book_Authors WHERE ISBN=?'
-    );
-
+    $delete = $conn->prepare('DELETE FROM Book_Authors WHERE ISBN=?');
     $delete->bind_param('s', $isbn);
     $delete->execute();
-
-    $find = $conn->prepare(
-        'SELECT author_id FROM Authors WHERE author_name=? LIMIT 1'
-    );
-
-    $insert = $conn->prepare(
-        'INSERT INTO Authors (author_name) VALUES (?)'
-    );
-
-    $link = $conn->prepare(
-        'INSERT INTO Book_Authors (ISBN, author_id) VALUES (?, ?)'
-    );
-
+    $find = $conn->prepare('SELECT author_id FROM Authors WHERE author_name=? LIMIT 1');
+    $insert = $conn->prepare('INSERT INTO Authors (author_name) VALUES (?)');
+    $link = $conn->prepare('INSERT INTO Book_Authors (ISBN, author_id) VALUES (?, ?)');
     foreach ($names as $name) {
-
         $find->bind_param('s', $name);
         $find->execute();
-
         $found = $find->get_result()->fetch_assoc();
-
         if ($found) {
             $authorId = (int)$found['author_id'];
         } else {
             $insert->bind_param('s', $name);
             $insert->execute();
-
             $authorId = $conn->insert_id;
         }
-
         $link->bind_param('si', $isbn, $authorId);
         $link->execute();
     }
 }
-
-
 // Handle adding or updating a book.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     $action = $_POST['action'] ?? '';
-
     try {
-
         if ($action === 'save_book') {
 
             
@@ -90,127 +54,55 @@ $thresholdInput = trim($_POST['stock_threshold'] ?? '');
 $authorsText = trim($_POST['authors'] ?? '');
 
 // Validate required text fields.
-if (
-    $isbn === '' ||
-    $title === '' ||
-    $authorsText === ''
-) {
-    throw new RuntimeException(
-        'ISBN, title, and author names are required.'
-    );
+if ($isbn === '' || $title === '' || $authorsText === '') {
+    throw new RuntimeException('ISBN, title, and author names are required.');
 }
-
 // Validate publisher ID.
 if (!ctype_digit($publisherIdInput) || (int)$publisherIdInput < 1) {
     throw new RuntimeException('Please select a valid publisher.');
 }
-
 $publisherId = (int)$publisherIdInput;
-
 // Validate publication year.
-if (
-    !ctype_digit($yearInput) ||
-    (int)$yearInput < 1 ||
-    (int)$yearInput > (int)date('Y')
-) {
-    throw new RuntimeException(
-        'Please enter a valid publication year that is not in the future.'
-    );
+if ( !ctype_digit($yearInput) || (int)$yearInput < 1 || (int)$yearInput > (int)date('Y')) {
+    throw new RuntimeException('Please enter a valid publication year that is not in the future.');
 }
-
 $year = (int)$yearInput;
-
 // Validate selling price.
 if (!is_numeric($priceInput) || (float)$priceInput <= 0) {
-    throw new RuntimeException(
-        'Selling price must be greater than zero.'
-    );
+    throw new RuntimeException('Selling price must be greater than zero.');
 }
-
 $price = (float)$priceInput;
-
 // Validate category.
 if (!in_array($category, $categories, true)) {
     throw new RuntimeException('Please select a valid category.');
 }
-
 // Validate stock and threshold.
-if (
-    !ctype_digit($stockInput) ||
-    !ctype_digit($thresholdInput)
-) {
-    throw new RuntimeException(
-        'Stock quantity and threshold must be non-negative integers.'
-    );
+if ( !ctype_digit($stockInput) || !ctype_digit($thresholdInput)) {
+    throw new RuntimeException('Stock quantity and threshold must be non-negative integers.');
 }
-
 $stock = (int)$stockInput;
 $threshold = (int)$thresholdInput;
-
 // Check that the selected publisher exists.
-$checkPublisher = $conn->prepare(
-    'SELECT publisher_id FROM Publishers WHERE publisher_id = ?'
-);
-
+$checkPublisher = $conn->prepare('SELECT publisher_id FROM Publishers WHERE publisher_id = ?');
 $checkPublisher->bind_param('i', $publisherId);
 $checkPublisher->execute();
-
 if (!$checkPublisher->get_result()->fetch_assoc()) {
     throw new RuntimeException('The selected publisher does not exist.');
 }
-
-
             $editing = ($_POST['mode'] ?? 'add') === 'edit';
-
             $conn->begin_transaction();
-
             if ($editing) {
-
                 $originalIsbn = trim($_POST['original_isbn'] ?? '');
-
                 if ($originalIsbn !== $isbn) {
-                    throw new RuntimeException(
-                        'ISBN cannot be changed after a book has been created.'
-                    );
+                    throw new RuntimeException('ISBN cannot be changed after a book has been created.');
                 }
-
-                $stmt = $conn->prepare(
-                    'UPDATE Books
-                     SET title=?,
-                         publisher_id=?,
-                         publication_year=?,
-                         selling_price=?,
-                         category=?,
-                         stock_quantity=?,
-                         stock_threshold=?
-                     WHERE ISBN=?'
-                );
-
-                $stmt->bind_param(
-                    'siidsiis',
-                    $title,
-                    $publisherId,
-                    $year,
-                    $price,
-                    $category,
-                    $stock,
-                    $threshold,
-                    $originalIsbn
-                );
-
+                $stmt = $conn->prepare('UPDATE Books SET title=?,publisher_id=?,publication_year=?,selling_price=?,category=?,stock_quantity=?,stock_threshold=? WHERE ISBN=?');
+                $stmt->bind_param('siidsiis',$title,$publisherId,$year,$price,$category,$stock,$threshold,$originalIsbn);
                 $stmt->execute();
-
                 save_authors($conn, $isbn, $authorsText);
-
                 $conn->commit();
-
-                redirect_to(
-                    'books.php?success=' .
-                    urlencode('Book updated successfully.')
-                );
-
+                redirect_to('books.php?success=' .urlencode('Book updated successfully.'));
             } else {
-
                 $stmt = $conn->prepare(
                     'INSERT INTO Books
                     (ISBN, title, publisher_id, publication_year,
@@ -218,32 +110,13 @@ if (!$checkPublisher->get_result()->fetch_assoc()) {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
                 );
 
-                $stmt->bind_param(
-                    'ssiidsii',
-                    $isbn,
-                    $title,
-                    $publisherId,
-                    $year,
-                    $price,
-                    $category,
-                    $stock,
-                    $threshold
-                );
-
+                $stmt->bind_param('ssiidsii',$isbn,$title,$publisherId,$year,$price,$category,$stock,$threshold);
                 $stmt->execute();
-
                 save_authors($conn, $isbn, $authorsText);
-
                 $conn->commit();
-
-                redirect_to(
-                    'books.php?success=' .
-                    urlencode('Book added successfully.')
-                );
+                redirect_to('books.php?success=' .urlencode('Book added successfully.'));
             }
         }
-
-   
 } catch (Throwable $e) {
 
     try {
