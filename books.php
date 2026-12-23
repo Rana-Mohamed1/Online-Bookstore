@@ -449,6 +449,8 @@ include 'includes/header.php';
                         min="0.01"
                         step="0.01"
                         required
+                        oninvalid="this.setCustomValidity('Selling price must be greater than 0.')"
+                        oninput="this.setCustomValidity('')"
                         value="<?= h($editBook['selling_price'] ?? '') ?>"
                     >
                 </div>
