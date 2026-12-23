@@ -15,15 +15,15 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 <header class="topbar">
 
-    <a class="brand" href="index.php">
+    <a class="brand" href="admin_dashboard.php">
         <span class="brand-mark">B</span>
         <span>Bookstore<span class="brand-light"> Admin</span></span>
     </a>
 
     <nav class="main-nav">
 
-        <a class="<?= $currentPage === 'index.php' ? 'active' : '' ?>"
-           href="index.php">Dashboard</a>
+        <a class="<?= $currentPage === 'admin_dashboard.php' ? 'active' : '' ?>"
+           href="admin_dashboard.php">Dashboard</a>
 
         <a class="<?= $currentPage === 'books.php' ? 'active' : '' ?>"
            href="books.php">Books</a>
@@ -33,6 +33,8 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
         <a class="<?= $currentPage === 'reports.php' ? 'active' : '' ?>"
            href="reports.php">Reports</a>
+
+        <a href="admin_logout.php">Logout</a>
 
     </nav>
 

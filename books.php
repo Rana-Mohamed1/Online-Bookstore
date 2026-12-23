@@ -1,7 +1,7 @@
 
 <?php
 require_once 'db.php';
-
+require_once 'admin_auth.php';
 $pageTitle = 'Books Management';
 $message = '';
 $error = '';
