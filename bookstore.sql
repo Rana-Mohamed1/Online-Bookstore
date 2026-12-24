@@ -11,7 +11,7 @@ CREATE TABLE Books (
     ISBN VARCHAR(20) PRIMARY KEY,title VARCHAR(200) NOT NULL, publisher_id INT NOT NULL,publication_year INT NOT NULL,selling_price DECIMAL(10,2) NOT NULL,
     category ENUM('Science','Art','Religion','History','Geography') NOT NULL,stock_quantity INT NOT NULL DEFAULT 0,stock_threshold INT NOT NULL DEFAULT 5,
     CONSTRAINT fk_books_publisher FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),
-    CONSTRAINT check_book_price CHECK (selling_price >= 0),
+    CONSTRAINT check_book_price CHECK (selling_price > 0),
     CONSTRAINT check_book_stock CHECK (stock_quantity >= 0),
     CONSTRAINT check_book_threshold CHECK (stock_threshold >= 0));
 
@@ -49,7 +49,7 @@ CREATE TABLE Customer_Order_Items (
     CONSTRAINT fk_customer_items_order FOREIGN KEY (order_id) REFERENCES Customer_Orders(order_id),
     CONSTRAINT fk_customer_items_book FOREIGN KEY (ISBN) REFERENCES Books(ISBN),
     CONSTRAINT check_customer_quantity CHECK (quantity > 0),
-    CONSTRAINT check_customer_unit_price CHECK (unit_price >= 0));
+    CONSTRAINT check_customer_unit_price CHECK (unit_price > 0));
 
 DELIMITER //
 

@@ -1,4 +1,3 @@
-
 <?php
 require_once 'db.php';
 require_once 'admin_auth.php';
@@ -105,26 +104,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect_to('books.php?success=' .urlencode('Book added successfully.'));
             }
         }
+        if ($action === 'sell_copies') {
+            $isbn = trim($_POST['isbn'] ?? '');
+            $sold = (int)($_POST['quantity'] ?? 0);
+            if ($isbn === '' || $sold < 1) {
+                throw new RuntimeException('Enter a number of copies greater than zero.');
+            }
+            // Count publisher orders before the sale to detect whether the trigger created a new one.
+            $ordersBefore = (int)$conn->query('SELECT COUNT(*) AS c FROM Publisher_Orders')->fetch_assoc()['c'];
+            // The BEFORE UPDATE trigger rejects the sale if stock would become negative.
+            $stmt = $conn->prepare('UPDATE Books SET stock_quantity = stock_quantity - ? WHERE ISBN = ?');
+            $stmt->bind_param('is', $sold, $isbn);
+            $stmt->execute();
+            if ($stmt->affected_rows === 0) {
+                throw new RuntimeException('Book not found.');
+            }
+            $ordersAfter = (int)$conn->query('SELECT COUNT(*) AS c FROM Publisher_Orders')->fetch_assoc()['c'];
+            $msg = "Sale recorded: $sold copy(ies) deducted from stock.";
+            if ($ordersAfter > $ordersBefore) {
+                $msg .= ' Stock fell below the threshold, so a replenishment order was created.';
+            }
+            redirect_to('books.php?success=' . urlencode($msg));
+        }
     } catch (Throwable $e) {
         try {
             $conn->rollback();
         } catch (Throwable $ignored) {
         }
-    if ($e instanceof mysqli_sql_exception) {
-        $errorCode = (int)$e->getCode();
-        if ($errorCode === 1062) {
-            $error = 'This ISBN already exists. Please enter a different ISBN.';
-        } elseif ($errorCode === 1452) {
-            $error = 'The selected publisher does not exist.';
-        } elseif ($errorCode === 1644) {
-            // Display the custom message raised by the trigger.
-            $error = $e->getMessage();
+        if ($e instanceof mysqli_sql_exception) {
+            $errorCode = (int)$e->getCode();
+            if ($errorCode === 1062) {
+                $error = 'This ISBN already exists. Please enter a different ISBN.';
+            } elseif ($errorCode === 1452) {
+                $error = 'The selected publisher does not exist.';
+            } elseif ($errorCode === 1644) {
+                // Display the custom message raised by the trigger.
+                $error = $e->getMessage();
+            } else {
+                $error = 'A database error occurred while saving the book. Please check the entered information.';
+            }
         } else {
-            $error = 'A database error occurred while saving the book. Please check the entered information.';
+            $error = $e->getMessage();
         }
-    } else {
-        $error = $e->getMessage();
-    }
     }
 }
 
@@ -159,7 +180,7 @@ if ($search !== '') {
     $sql .= " WHERE Books.ISBN LIKE CONCAT('%', ?, '%') OR Books.title LIKE CONCAT('%', ?, '%') OR Books.category LIKE CONCAT('%', ?, '%')
      OR Publishers.name LIKE CONCAT('%', ?, '%') OR Authors.author_name LIKE CONCAT('%', ?, '%')";
 }
-$sql .= "GROUP BY Books.ISBN ORDER BY Books.title";
+$sql .= " GROUP BY Books.ISBN ORDER BY Books.title";
 if ($search !== '') {
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('sssss',$search,$search,$search,$search,$search);
@@ -191,15 +212,34 @@ include 'includes/header.php';
 </div>
 
 
-<?php if ($message): ?>
-    <div class="alert success">
-        <?= h($message) ?>
-    </div>
-<?php endif; ?>
+<style>
+    /* Compact table cells so the whole catalog fits without horizontal scrolling. */
+    .table-wrap th, .table-wrap td { padding-left: 10px; padding-right: 10px; }
 
-<?php if ($error): ?>
-    <div class="alert error">
-        <?= h($error) ?>
+    /* Floating notification (toast). */
+    .toast {
+        position: fixed; top: 20px; right: 20px; z-index: 1000;
+        max-width: 380px; display: flex; align-items: flex-start; gap: 12px;
+        padding: 14px 16px; border-radius: 12px; color: #fff;
+        font-size: 14px; line-height: 1.4;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+        animation: toast-in .25s ease-out;
+        transition: opacity .3s, transform .3s;
+    }
+    .toast-success { background: #1f8a5b; }
+    .toast-error { background: #c0392b; }
+    .toast.hide { opacity: 0; transform: translateY(-10px); }
+    .toast .toast-close {
+        background: transparent; box-shadow: none; border: 0; color: #fff;
+        font-size: 20px; line-height: 1; padding: 0 4px; margin-left: auto; cursor: pointer;
+    }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+</style>
+
+<?php if ($message || $error): ?>
+    <div id="toast" class="toast <?= $error ? 'toast-error' : 'toast-success' ?>" role="status">
+        <span><?= h($error ?: $message) ?></span>
+        <button type="button" class="toast-close" aria-label="Close" onclick="this.parentElement.remove()">&times;</button>
     </div>
 <?php endif; ?>
 
@@ -433,7 +473,7 @@ include 'includes/header.php';
 
 
 <!-- Books catalog -->
-<section>
+<section id="catalog">
 
     <div class="panel-head">
 
@@ -453,7 +493,7 @@ include 'includes/header.php';
 
 
     <!-- Search form -->
-    <form class="searchbar" method="get">
+    <form class="searchbar" method="get" action="books.php#catalog">
 
         <input
             name="q"
@@ -464,7 +504,7 @@ include 'includes/header.php';
         <button type="submit">Search</button>
 
         <?php if ($search !== ''): ?>
-            <a class="btn secondary" href="books.php">
+            <a class="btn secondary" href="books.php#catalog">
                 Clear
             </a>
         <?php endif; ?>
@@ -565,6 +605,13 @@ include 'includes/header.php';
                                 >
                                     Edit
                                 </a>
+
+                                <form method="post" action="books.php" class="sell-form" style="display:flex; gap:6px; margin-top:6px;">
+                                    <input type="hidden" name="action" value="sell_copies">
+                                    <input type="hidden" name="isbn" value="<?= h($book['ISBN']) ?>">
+                                    <input type="number" name="quantity" min="1" value="1" style="width:60px;" required>
+                                    <button type="submit" class="small">Sell</button>
+                                </form>
                             </td>
 
                         </tr>
@@ -589,5 +636,44 @@ include 'includes/header.php';
 
 </section>
 
+
+<script>
+(function () {
+    var KEY = 'books_scroll_y';
+
+    // Restore the scroll position after a Sell action.
+    try {
+        var y = sessionStorage.getItem(KEY);
+        if (y !== null) {
+            window.scrollTo(0, parseInt(y, 10));
+            sessionStorage.removeItem(KEY);
+        }
+    } catch (e) {}
+
+    // Remember the scroll position when a sell form is submitted.
+    document.querySelectorAll('.sell-form').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            try { sessionStorage.setItem(KEY, String(window.scrollY)); } catch (e) {}
+        });
+    });
+
+    // Auto-hide the notification (errors stay longer).
+    var toast = document.getElementById('toast');
+    if (toast) {
+        var delay = toast.classList.contains('toast-error') ? 7000 : 4000;
+        setTimeout(function () {
+            toast.classList.add('hide');
+            setTimeout(function () { toast.remove(); }, 300);
+        }, delay);
+    }
+
+    // Remove ?success=... from the URL so a refresh does not show the message again.
+    if (location.search.indexOf('success=') !== -1) {
+        var url = new URL(location.href);
+        url.searchParams.delete('success');
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+})();
+</script>
 
 <?php include 'includes/footer.php'; ?>

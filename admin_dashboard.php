@@ -184,5 +184,18 @@ include 'includes/header.php';
     </section>
 
 </div>
+<section class="panel">
+    <h2>Admin Management</h2>
+
+    <p class="subtext">
+        Create and manage administrator accounts for the bookstore system.
+    </p>
+
+    <p>
+        <a class="btn" href="manage_admins.php">
+            Manage Admins
+        </a>
+    </p>
+</section>
 
 <?php include 'includes/footer.php'; ?>
