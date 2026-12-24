@@ -22,71 +22,188 @@ $total = 0;
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shopping Cart</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<h1>My Shopping Cart</h1>
+<header class="topbar">
 
-<?php if (empty($cart)): ?>
+    <a href="customer_home.php" class="brand">
+        <span class="brand-mark">B</span>
+        <span>Bookstore <span class="brand-light">Customer</span></span>
+    </a>
 
-    <p>Your cart is empty.</p>
+    <nav class="main-nav">
+        <a href="customer_home.php">Dashboard</a>
+        <a href="customer_books.php">Books</a>
+        <a href="customer_cart.php" class="active">My Cart</a>
+        <a href="customer_orders.php">My Orders</a>
+        <a href="customer_profile.php">My Profile</a>
+        <a href="customer_logout.php">Logout</a>
+    </nav>
 
-<?php else: ?>
+</header>
 
-    <?php foreach ($cart as $ISBN => $quantity): ?>
+<main class="container">
 
-        <?php
-        $stmt = $conn->prepare(
-            "SELECT title, selling_price
-             FROM books
-             WHERE ISBN = ?"
-        );
+    <div class="page-head">
+        <div>
+            <h1>My Shopping Cart</h1>
+            <p class="subtext">
+                Review your selected books before checkout.
+            </p>
+        </div>
 
-        $stmt->bind_param("s", $ISBN);
-        $stmt->execute();
+        <a href="customer_books.php" class="btn btn-light">
+            Continue Shopping
+        </a>
+    </div>
 
-        $result = $stmt->get_result();
-        $book = $result->fetch_assoc();
+    <section class="panel">
 
-        if (!$book) {
-            continue;
-        }
+        <h2>Cart Items</h2>
 
-        $item_total = $book["selling_price"] * $quantity;
-        $total += $item_total;
-        ?>
+        <div class="table-wrap">
 
-        <h3><?php echo h($book["title"]); ?></h3>
+            <table>
 
-        <p>
-            Price: <?php echo h($book["selling_price"]); ?><br>
-            Quantity: <?php echo h($quantity); ?><br>
-            Total: <?php echo h($item_total); ?>
-        </p>
+                <thead>
+                    <tr>
+                        <th>ISBN</th>
+                        <th>Book Title</th>
+                        <th>Unit Price</th>
+                        <th>Quantity</th>
+                        <th>Item Total</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
 
-        <form method="POST">
+                <tbody>
 
-            <input type="hidden" name="ISBN"
-                   value="<?php echo h($ISBN); ?>">
+                <?php if (empty($cart)): ?>
 
-            <button type="submit" name="remove">
-                Remove
-            </button>
+                    <tr>
+                        <td colspan="6">
+                            Your shopping cart is empty.
+                        </td>
+                    </tr>
 
-        </form>
+                <?php else: ?>
 
-        <hr>
+                    <?php foreach ($cart as $ISBN => $quantity): ?>
 
-    <?php endforeach; ?>
+                        <?php
+                        $stmt = $conn->prepare(
+                            "SELECT title, selling_price
+                             FROM books
+                             WHERE ISBN = ?"
+                        );
 
-    <h2>Cart Total: <?php echo h($total); ?></h2>
-    <a href="customer_checkout.php">Proceed to Checkout</a>
-<?php endif; ?>
+                        $stmt->bind_param("s", $ISBN);
+                        $stmt->execute();
 
-<a href="customer_books.php">Continue Shopping</a>
+                        $result = $stmt->get_result();
+                        $book = $result->fetch_assoc();
+
+                        if (!$book) {
+                            continue;
+                        }
+
+                        $item_total = $book["selling_price"] * $quantity;
+                        $total += $item_total;
+                        ?>
+
+                        <tr>
+
+                            <td><?php echo h($ISBN); ?></td>
+
+                            <td>
+                                <strong>
+                                    <?php echo h($book["title"]); ?>
+                                </strong>
+                            </td>
+
+                            <td>
+                                <?php echo h($book["selling_price"]); ?>
+                            </td>
+
+                            <td><?php echo h($quantity); ?></td>
+
+                            <td>
+                                <strong>
+                                    <?php echo h($item_total); ?>
+                                </strong>
+                            </td>
+
+                            <td>
+
+                                <form method="POST">
+
+                                    <input type="hidden" name="ISBN"
+                                           value="<?php echo h($ISBN); ?>">
+
+                                    <button type="submit"
+                                            name="remove"
+                                            class="btn btn-danger">
+                                        Remove
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                <?php endif; ?>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <?php if (!empty($cart)): ?>
+
+        <section class="panel">
+
+            <div class="page-head">
+                <div>
+                    <h2>Order Summary</h2>
+                    <p class="subtext">
+                        Total price of all items in your cart.
+                    </p>
+                </div>
+
+                <div>
+                    <h1>
+                        <?php echo h(number_format($total, 2)); ?>
+                    </h1>
+                </div>
+            </div>
+
+            <a href="customer_checkout.php" class="btn">
+                Proceed to Checkout
+            </a>
+
+        </section>
+
+    <?php endif; ?>
+
+</main>
+
+<footer class="footer">
+    Online Bookstore Management System · Customer Portal
+</footer>
 
 </body>
 </html>
