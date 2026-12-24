@@ -164,7 +164,7 @@ $total = 0;
                                         <?php for ($i=1;$i<=$quantity; $i++): ?>
 
                                             <option value="<?php echo $i; ?>">
-                                                <?php ech $i; ?>
+                                                <?php echo $i; ?>
                                             </option>
                                         <?php endfor; ?>    
                                     </select>
