@@ -159,6 +159,15 @@ $total = 0;
                                     <input type="hidden" name="ISBN"
                                            value="<?php echo h($ISBN); ?>">
 
+                                    <select name="remove_quantity" required>
+                                        
+                                        <?php for ($i=1;$i<=$quantity; $i++): ?>
+
+                                            <option value="<?php echo $i; ?>">
+                                                <?php ech $i; ?>
+                                            </option>
+                                        <?php endfor; ?>    
+                                    </select>
                                     <button type="submit"
                                             name="remove"
                                             class="btn btn-danger">
