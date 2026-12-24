@@ -154,12 +154,12 @@ $sql = "SELECT Books.ISBN,Books.title,Books.publication_year,Books.selling_price
         Publishers.name AS publisher_name,GROUP_CONCAT(DISTINCT Authors.author_name ORDER BY Authors.author_name SEPARATOR ', ') AS authors FROM Books
     JOIN Publishers ON Publishers.publisher_id = Books.publisher_id
     LEFT JOIN Book_Authors ON Book_Authors.ISBN = Books.ISBN
-    LEFT JOIN Authors a ON Authors.author_id = Book_Authors.author_id";
+    LEFT JOIN Authors ON Authors.author_id = Book_Authors.author_id";
 if ($search !== '') {
-    $sql .= "WHERE Books.ISBN LIKE CONCAT('%', ?, '%') OR Books.title LIKE CONCAT('%', ?, '%') OR Books.category LIKE CONCAT('%', ?, '%')
+    $sql .= " WHERE Books.ISBN LIKE CONCAT('%', ?, '%') OR Books.title LIKE CONCAT('%', ?, '%') OR Books.category LIKE CONCAT('%', ?, '%')
      OR Publishers.name LIKE CONCAT('%', ?, '%') OR Authors.author_name LIKE CONCAT('%', ?, '%')";
 }
-$sql .= "GROUP BY Books.ISBN, ORDER BY Books.title";
+$sql .= "GROUP BY Books.ISBN ORDER BY Books.title";
 if ($search !== '') {
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('sssss',$search,$search,$search,$search,$search);
