@@ -77,21 +77,19 @@ if (isset($_GET['success'])) {
 // Get all publishers.
 $publishers = $conn->query('SELECT publisher_id, name, address, phone FROM Publishers ORDER BY name');
 // Get all publisher orders and their books.
-$orders = $conn->query(
-    "SELECT po.order_id,po.order_date,po.status,p.name AS publisher_name,
-        GROUP_CONCAT(CONCAT(b.title, ' (ISBN: ', poi.ISBN,', Qty: ', poi.quantity, ')') SEPARATOR ' | ') AS order_items
-     FROM Publisher_Orders po
-     JOIN Publishers p ON p.publisher_id = po.publisher_id
-     JOIN Publisher_Order_Items poi ON poi.order_id = po.order_id
-     JOIN Books b ON b.ISBN = poi.ISBN
-     GROUP BY po.order_id,po.order_date,po.status,p.name
-     ORDER BY CASE WHEN po.status = 'Pending' THEN 0 ELSE 1 END,po.order_date DESC");
+$orders = $conn->query("SELECT Publisher_Orders.order_id,Publisher_Orders.order_date,Publisher_Orders.status,Publishers.name AS publisher_name,
+        GROUP_CONCAT(CONCAT(Books.title, ' (ISBN: ', Publisher_Order_Items.ISBN,', Qty: ', Publisher_Order_Items.quantity, ')') SEPARATOR ' | ') AS order_items
+     FROM Publisher_Orders
+     JOIN Publishers ON Publishers.publisher_id = Publisher_Orders.publisher_id
+     JOIN Publisher_Order_Items ON Publisher_Order_Items.order_id = Publisher_Orders.order_id
+     JOIN Books ON Books.ISBN = Publisher_Order_Items.ISBN
+     GROUP BY Publisher_Orders.order_id,Publisher_Orders.order_date,Publisher_Orders.status,Publishers.name
+     ORDER BY CASE WHEN Publisher_Orders.status = 'Pending' THEN 0 ELSE 1 END,Publisher_Orders.order_date DESC");
 
 include 'includes/header.php';
 ?>
 <div class="page-head">
     <div>
-        <div class="eyebrow">Supply management</div>
         <h1>Publishers & Orders</h1>
         <p class="subtext">
             Manage publishers and handle automatic book replenishment orders.
