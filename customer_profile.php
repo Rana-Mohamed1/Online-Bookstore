@@ -145,9 +145,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </div>
 
     <?php if ($message != ""): ?>
-        <div class="panel">
-            <p class="badge badge-success">
-                <?php echo h($message); ?>
+        <div style="background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <strong>✓ Success!</strong>
+            
+             <?php echo h($message); ?>
             </p>
         </div>
     <?php endif; ?>
