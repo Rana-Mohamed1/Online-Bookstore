@@ -1,4 +1,4 @@
-
+```php
 <?php
 session_start();
 
@@ -35,6 +35,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (empty($first_name) || empty($last_name) || empty($email)) {
 
         $error = "Please fill in all required fields.";
+
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+
+        $error = "Please enter a valid email address.";
 
     } else {
 
@@ -108,79 +112,142 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Edit Profile</title>
+    <title>My Profile | Online Bookstore</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<h1>Edit My Profile</h1>
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-mark">B</span>
+        <span class="brand-light">Online Bookstore</span>
+    </div>
 
-<?php if ($message != ""): ?>
-    <p style="color:green;"><?php echo h($message); ?></p>
-<?php endif; ?>
+    <nav class="main-nav">
+        <a href="customer_home.php">Home</a>
+        <a href="customer_books.php">Books</a>
+        <a href="customer_cart.php">My Cart</a>
+        <a href="customer_orders.php">My Orders</a>
+        <a href="customer_profile.php" class="active">My Profile</a>
+        <a href="customer_logout.php">Logout</a>
+    </nav>
+</header>
 
-<?php if ($error != ""): ?>
-    <p style="color:red;"><?php echo h($error); ?></p>
-<?php endif; ?>
+<main class="container">
 
-<form method="POST">
+    <div class="page-head">
+        <div>
+            <h1>My Profile</h1>
+            <p class="subtext">
+                Manage your personal information and account details.
+            </p>
+        </div>
+    </div>
 
-    <label>Username:</label>
-    <input type="text"
-           value="<?php echo h($user["username"]); ?>"
-           disabled>
+    <?php if ($message != ""): ?>
+        <div class="panel">
+            <p class="badge badge-success">
+                <?php echo h($message); ?>
+            </p>
+        </div>
+    <?php endif; ?>
 
-    <br><br>
+    <?php if ($error != ""): ?>
+        <div class="panel">
+            <p class="badge badge-danger">
+                <?php echo h($error); ?>
+            </p>
+        </div>
+    <?php endif; ?>
 
-    <label>First Name:</label>
-    <input type="text"
-           name="first_name"
-           value="<?php echo h($user["first_name"]); ?>"
-           required>
+    <section class="panel">
 
-    <br><br>
+        <div class="panel-head">
+            <h2>Personal Information</h2>
+        </div>
 
-    <label>Last Name:</label>
-    <input type="text"
-           name="last_name"
-           value="<?php echo h($user["last_name"]); ?>"
-           required>
+        <form method="POST">
 
-    <br><br>
+            <div class="form-grid">
 
-    <label>Email:</label>
-    <input type="email"
-           name="email"
-           value="<?php echo h($user["email"]); ?>"
-           required>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text"
+                           value="<?php echo h($user["username"]); ?>"
+                           disabled>
+                </div>
 
-    <br><br>
+                <div class="form-group">
+                    <label>First Name *</label>
+                    <input type="text"
+                           name="first_name"
+                           value="<?php echo h($user["first_name"]); ?>"
+                           required>
+                </div>
 
-    <label>Phone:</label>
-    <input type="text"
-           name="phone"
-           value="<?php echo h($user["phone"]); ?>">
+                <div class="form-group">
+                    <label>Last Name *</label>
+                    <input type="text"
+                           name="last_name"
+                           value="<?php echo h($user["last_name"]); ?>"
+                           required>
+                </div>
 
-    <br><br>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email"
+                           name="email"
+                           value="<?php echo h($user["email"]); ?>"
+                           required>
+                </div>
 
-    <label>Shipping Address:</label>
-    <input type="text"
-           name="shipping_address"
-           value="<?php echo h($user["shipping_address"]); ?>">
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text"
+                           name="phone"
+                           value="<?php echo h($user["phone"]); ?>">
+                </div>
 
-    <br><br>
+                <div class="form-group">
+                    <label>Shipping Address</label>
+                    <input type="text"
+                           name="shipping_address"
+                           value="<?php echo h($user["shipping_address"]); ?>">
+                </div>
 
-    <label>New Password (leave empty if unchanged):</label>
-    <input type="password" name="password">
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password"
+                           name="password"
+                           placeholder="Leave empty to keep current password">
+                </div>
 
-    <br><br>
+            </div>
 
-    <button type="submit">Update Profile</button>
+            <p class="subtext">
+                Fields marked with * are required.
+            </p>
 
-</form>
+            <div class="form-actions">
+                <button type="submit" class="btn">
+                    Update Profile
+                </button>
 
-<br>
+                <a href="customer_home.php" class="btn btn-light">
+                    Back to Home
+                </a>
+            </div>
 
-<a href="customer_home.php">Back to Home</a>
+        </form>
+
+    </section>
+
+</main>
+
+<footer class="footer">
+    Online Bookstore &copy; <?php echo date("Y"); ?>
+</footer>
 
 </body>
 </html>
+```
