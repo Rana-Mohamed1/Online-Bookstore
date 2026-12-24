@@ -10,8 +10,19 @@ if (!isset($_SESSION["user_id"]) || $_SESSION["role"] !== "Customer") {
 
 if (isset($_POST["remove"])) {
     $ISBN = $_POST["ISBN"];
+    $remove_quantity = (int) $_POST["remove_quantity"];
 
-    unset($_SESSION["cart"][$ISBN]);
+    if (isset($_SESSION["cart"][$ISBN])) {
+
+        $current_quantity = $_SESSION["cart"][$ISBN];
+
+        if ($remove_quantity >= $current_quantity) {
+            unset($_SESSION["cart"][$ISBN]);
+        } else {
+            $_SESSION["cart"][$ISBN] =
+                $current_quantity - $remove_quantity;
+        }
+    }
 
     redirect_to("customer_cart.php");
 }
