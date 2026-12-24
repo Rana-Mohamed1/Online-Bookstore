@@ -15,6 +15,23 @@ if (empty($cart)) {
 }
 
 $error = "";
+$total_amount = 0;
+
+foreach ($cart as $ISBN => $quantity) {
+    $stmt = $conn->prepare(
+        "SELECT selling_price, stock_quantity
+         FROM books WHERE ISBN = ?"
+    );
+
+    $stmt->bind_param("s", $ISBN);
+    $stmt->execute();
+
+    $book = $stmt->get_result()->fetch_assoc();
+
+    if ($book) {
+        $total_amount += $book["selling_price"] * $quantity;
+    }
+}
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -25,13 +42,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $error = "Card number must contain 16 digits.";
     } elseif (empty($expiry_date)) {
         $error = "Please enter the expiry date.";
-        
-    } 
-     elseif ($expiry_date < date("Y-m")) {
+    } elseif ($expiry_date < date("Y-m")) {
         $error = "Card has expired.";
-
-    }
-    else {
+    } else {
 
         $customer_id = $_SESSION["user_id"];
         $total_amount = 0;
@@ -117,8 +130,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 unset($_SESSION["cart"]);
 
-                echo "Order completed successfully!";
-                echo "<br><a href='customer_home.php'>Back to Home</a>";
+                redirect_to("customer_orders.php");
                 exit;
 
             } catch (Exception $e) {
@@ -132,42 +144,131 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<h1>Checkout</h1>
+<header class="topbar">
 
-<?php if ($error != ""): ?>
-    <p style="color:red;">
-        <?php echo h($error); ?>
-    </p>
-<?php endif; ?>
+    <a href="customer_home.php" class="brand">
+        <span class="brand-mark">B</span>
+        <span>Bookstore <span class="brand-light">Customer</span></span>
+    </a>
 
-<form method="POST">
+    <nav class="main-nav">
+        <a href="customer_home.php">Dashboard</a>
+        <a href="customer_books.php">Books</a>
+        <a href="customer_cart.php">My Cart</a>
+        <a href="customer_orders.php">My Orders</a>
+        <a href="customer_profile.php">My Profile</a>
+        <a href="customer_logout.php">Logout</a>
+    </nav>
 
-    <label>Card Number:</label>
-    <input type="text"
-           name="card_number"
-           maxlength="16"
-           required>
+</header>
 
-    <br><br>
+<main class="container">
 
-    <label>Expiry Date:</label>
-    <input type="month"
-           name="expiry_date"
-           required>
+    <div class="page-head">
+        <div>
+            <h1>Checkout</h1>
+            <p class="subtext">
+                Complete your purchase securely.
+            </p>
+        </div>
 
-    <br><br>
+        <a href="customer_cart.php" class="btn btn-light">
+            Back to Cart
+        </a>
+    </div>
 
-    <button type="submit">Confirm Order</button>
+    <div class="two-col">
 
-</form>
+        <section class="panel">
 
-<a href="customer_cart.php">Back to Cart</a>
+            <h2>Payment Information</h2>
+
+            <p class="subtext">
+                Enter your card information to confirm your order.
+            </p>
+
+            <?php if ($error != ""): ?>
+
+                <p style="color:red;">
+                    <?php echo h($error); ?>
+                </p>
+
+            <?php endif; ?>
+
+            <form method="POST">
+
+                <div class="form-group">
+                    <label>Card Number</label>
+
+                    <input type="text"
+                           name="card_number"
+                           maxlength="16"
+                           minlength="16"
+                           pattern="[0-9]{16}"
+                           placeholder="16-digit card number"
+                           required>
+                </div>
+
+                <br>
+
+                <div class="form-group">
+                    <label>Expiry Date</label>
+
+                    <input type="month"
+                           name="expiry_date"
+                           min="<?php echo date('Y-m'); ?>"
+                           required>
+                </div>
+
+                <br>
+
+                <button type="submit" class="btn">
+                    Confirm Order
+                </button>
+
+            </form>
+
+        </section>
+
+        <section class="panel">
+
+            <h2>Order Summary</h2>
+
+            <p class="subtext">
+                Total amount to be paid.
+            </p>
+
+            <div class="stat">
+                <div class="stat-label">Total Amount</div>
+
+                <div class="stat-value">
+                    <?php echo h(number_format($total_amount, 2)); ?>
+                </div>
+
+                <div class="stat-note">
+                    Based on items in your shopping cart
+                </div>
+            </div>
+
+        </section>
+
+    </div>
+
+</main>
+
+<footer class="footer">
+    Online Bookstore Management System · Customer Portal
+</footer>
 
 </body>
 </html>
