@@ -38,57 +38,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     try {
         if ($action === 'save_book') {
-
-            
-$isbn = trim($_POST['isbn'] ?? '');
-$title = trim($_POST['title'] ?? '');
-
-$publisherIdInput = trim($_POST['publisher_id'] ?? '');
-$yearInput = trim($_POST['publication_year'] ?? '');
-$priceInput = trim($_POST['selling_price'] ?? '');
-$category = $_POST['category'] ?? '';
-
-$stockInput = trim($_POST['stock_quantity'] ?? '');
-$thresholdInput = trim($_POST['stock_threshold'] ?? '');
-
-$authorsText = trim($_POST['authors'] ?? '');
-
-// Validate required text fields.
-if ($isbn === '' || $title === '' || $authorsText === '') {
-    throw new RuntimeException('ISBN, title, and author names are required.');
-}
-// Validate publisher ID.
-if (!ctype_digit($publisherIdInput) || (int)$publisherIdInput < 1) {
-    throw new RuntimeException('Please select a valid publisher.');
-}
-$publisherId = (int)$publisherIdInput;
-// Validate publication year.
-if ( !ctype_digit($yearInput) || (int)$yearInput < 1 || (int)$yearInput > (int)date('Y')) {
-    throw new RuntimeException('Please enter a valid publication year that is not in the future.');
-}
-$year = (int)$yearInput;
-// Validate selling price.
-if (!is_numeric($priceInput) || (float)$priceInput <= 0) {
-    throw new RuntimeException('Selling price must be greater than zero.');
-}
-$price = (float)$priceInput;
-// Validate category.
-if (!in_array($category, $categories, true)) {
-    throw new RuntimeException('Please select a valid category.');
-}
-// Validate stock and threshold.
-if ( !ctype_digit($stockInput) || !ctype_digit($thresholdInput)) {
-    throw new RuntimeException('Stock quantity and threshold must be non-negative integers.');
-}
-$stock = (int)$stockInput;
-$threshold = (int)$thresholdInput;
-// Check that the selected publisher exists.
-$checkPublisher = $conn->prepare('SELECT publisher_id FROM Publishers WHERE publisher_id = ?');
-$checkPublisher->bind_param('i', $publisherId);
-$checkPublisher->execute();
-if (!$checkPublisher->get_result()->fetch_assoc()) {
-    throw new RuntimeException('The selected publisher does not exist.');
-}
+            $isbn = trim($_POST['isbn'] ?? '');
+            $title = trim($_POST['title'] ?? '');
+            $publisherIdInput = trim($_POST['publisher_id'] ?? '');
+            $yearInput = trim($_POST['publication_year'] ?? '');
+            $priceInput = trim($_POST['selling_price'] ?? '');
+            $category = $_POST['category'] ?? '';
+            $stockInput = trim($_POST['stock_quantity'] ?? '');
+            $thresholdInput = trim($_POST['stock_threshold'] ?? '');
+            $authorsText = trim($_POST['authors'] ?? '');
+            // Validate required text fields.
+            if ($isbn === '' || $title === '' || $authorsText === '') {
+                throw new RuntimeException('ISBN, title, and author names are required.');
+            }
+            // Validate publisher ID.
+            if (!ctype_digit($publisherIdInput) || (int)$publisherIdInput < 1) {
+                throw new RuntimeException('Please select a valid publisher.');
+            }
+            $publisherId = (int)$publisherIdInput;
+            // Validate publication year.
+            if ( !ctype_digit($yearInput) || (int)$yearInput < 1 || (int)$yearInput > (int)date('Y')) {
+                throw new RuntimeException('Please enter a valid publication year that is not in the future.');
+            }
+            $year = (int)$yearInput;
+            // Validate selling price.
+            if (!is_numeric($priceInput) || (float)$priceInput <= 0) {
+                throw new RuntimeException('Selling price must be greater than zero.');
+            }
+            $price = (float)$priceInput;
+            // Validate category.
+            if (!in_array($category, $categories, true)) {
+                throw new RuntimeException('Please select a valid category.');
+            }
+            // Validate stock and threshold.
+            if ( !ctype_digit($stockInput) || !ctype_digit($thresholdInput)) {
+                throw new RuntimeException('Stock quantity and threshold must be non-negative integers.');
+            }
+            $stock = (int)$stockInput;
+            $threshold = (int)$thresholdInput;
+            // Check that the selected publisher exists.
+            $checkPublisher = $conn->prepare('SELECT publisher_id FROM Publishers WHERE publisher_id = ?');
+            $checkPublisher->bind_param('i', $publisherId);
+            $checkPublisher->execute();
+            if (!$checkPublisher->get_result()->fetch_assoc()) {
+                throw new RuntimeException('The selected publisher does not exist.');
+            }
             $editing = ($_POST['mode'] ?? 'add') === 'edit';
             $conn->begin_transaction();
             if ($editing) {
@@ -103,13 +97,7 @@ if (!$checkPublisher->get_result()->fetch_assoc()) {
                 $conn->commit();
                 redirect_to('books.php?success=' .urlencode('Book updated successfully.'));
             } else {
-                $stmt = $conn->prepare(
-                    'INSERT INTO Books
-                    (ISBN, title, publisher_id, publication_year,
-                     selling_price, category, stock_quantity, stock_threshold)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-                );
-
+                $stmt = $conn->prepare('INSERT INTO Books(ISBN, title, publisher_id, publication_year,selling_price, category, stock_quantity, stock_threshold) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
                 $stmt->bind_param('ssiidsii',$isbn,$title,$publisherId,$year,$price,$category,$stock,$threshold);
                 $stmt->execute();
                 save_authors($conn, $isbn, $authorsText);
@@ -117,17 +105,13 @@ if (!$checkPublisher->get_result()->fetch_assoc()) {
                 redirect_to('books.php?success=' .urlencode('Book added successfully.'));
             }
         }
-} catch (Throwable $e) {
-
-    try {
-        $conn->rollback();
-    } catch (Throwable $ignored) {
-    }
-
+    } catch (Throwable $e) {
+        try {
+            $conn->rollback();
+        } catch (Throwable $ignored) {
+        }
     if ($e instanceof mysqli_sql_exception) {
-
         $errorCode = (int)$e->getCode();
-
         if ($errorCode === 1062) {
             $error = 'This ISBN already exists. Please enter a different ISBN.';
         } elseif ($errorCode === 1452) {
@@ -138,12 +122,10 @@ if (!$checkPublisher->get_result()->fetch_assoc()) {
         } else {
             $error = 'A database error occurred while saving the book. Please check the entered information.';
         }
-
     } else {
         $error = $e->getMessage();
     }
-}
-
+    }
 }
 
 
@@ -151,121 +133,41 @@ if (!$checkPublisher->get_result()->fetch_assoc()) {
 if (isset($_GET['success'])) {
     $message = (string)$_GET['success'];
 }
-
-
 // Get book information when editing.
 $editBook = null;
-
 if (isset($_GET['edit'])) {
-
     $isbnEdit = (string)$_GET['edit'];
-
     $stmt = $conn->prepare(
-        "SELECT
-            b.*,
-            GROUP_CONCAT(a.author_name SEPARATOR ', ') AS author_names
-         FROM Books b
-         LEFT JOIN Book_Authors ba ON ba.ISBN = b.ISBN
-         LEFT JOIN Authors a ON a.author_id = ba.author_id
-         WHERE b.ISBN = ?
-         GROUP BY
-            b.ISBN, b.title, b.publisher_id,
-            b.publication_year, b.selling_price,
-            b.category, b.stock_quantity, b.stock_threshold"
-    );
-
+        "SELECT Books.*,GROUP_CONCAT(Authors.author_name SEPARATOR ', ') AS author_names FROM Books
+         LEFT JOIN Book_Authors ON Book_Authors.ISBN = Books.ISBN
+         LEFT JOIN Authors ON Authors.author_id = Book_Authors.author_id
+         WHERE Books.ISBN = ? GROUP BY Books.ISBN");
     $stmt->bind_param('s', $isbnEdit);
     $stmt->execute();
-
     $editBook = $stmt->get_result()->fetch_assoc();
 }
-
-
 // Get publishers for the form.
-$publishers = $conn->query(
-    'SELECT publisher_id, name FROM Publishers ORDER BY name'
-);
-
-
+$publishers = $conn->query('SELECT publisher_id, name FROM Publishers ORDER BY name');
 // Search books.
 $search = trim($_GET['q'] ?? '');
-
-$sql = "
-    SELECT
-        b.ISBN,
-        b.title,
-        b.publication_year,
-        b.selling_price,
-        b.category,
-        b.stock_quantity,
-        b.stock_threshold,
-        p.name AS publisher_name,
-        GROUP_CONCAT(
-            DISTINCT a.author_name
-            ORDER BY a.author_name
-            SEPARATOR ', '
-        ) AS authors
-
-    FROM Books b
-
-    JOIN Publishers p
-        ON p.publisher_id = b.publisher_id
-
-    LEFT JOIN Book_Authors ba
-        ON ba.ISBN = b.ISBN
-
-    LEFT JOIN Authors a
-        ON a.author_id = ba.author_id
-";
-
+$sql = "SELECT Books.ISBN,Books.title,Books.publication_year,Books.selling_price,Books.category,Books.stock_quantity,Books.stock_threshold,
+        Publishers.name AS publisher_name,GROUP_CONCAT(DISTINCT Authors.author_name ORDER BY Authors.author_name SEPARATOR ', ') AS authors FROM Books
+    JOIN Publishers ON Publishers.publisher_id = Books.publisher_id
+    LEFT JOIN Book_Authors ON Book_Authors.ISBN = Books.ISBN
+    LEFT JOIN Authors a ON Authors.author_id = Book_Authors.author_id";
 if ($search !== '') {
-
-    $sql .= "
-        WHERE
-            b.ISBN LIKE CONCAT('%', ?, '%')
-            OR b.title LIKE CONCAT('%', ?, '%')
-            OR b.category LIKE CONCAT('%', ?, '%')
-            OR p.name LIKE CONCAT('%', ?, '%')
-            OR a.author_name LIKE CONCAT('%', ?, '%')
-    ";
+    $sql .= "WHERE Books.ISBN LIKE CONCAT('%', ?, '%') OR Books.title LIKE CONCAT('%', ?, '%') OR Books.category LIKE CONCAT('%', ?, '%')
+     OR Publishers.name LIKE CONCAT('%', ?, '%') OR Authors.author_name LIKE CONCAT('%', ?, '%')";
 }
-
-$sql .= "
-    GROUP BY
-        b.ISBN,
-        b.title,
-        b.publication_year,
-        b.selling_price,
-        b.category,
-        b.stock_quantity,
-        b.stock_threshold,
-        p.name
-
-    ORDER BY b.title
-";
-
+$sql .= "GROUP BY Books.ISBN, ORDER BY Books.title";
 if ($search !== '') {
-
     $stmt = $conn->prepare($sql);
-
-    $stmt->bind_param(
-        'sssss',
-        $search,
-        $search,
-        $search,
-        $search,
-        $search
-    );
-
+    $stmt->bind_param('sssss',$search,$search,$search,$search,$search);
     $stmt->execute();
-
     $books = $stmt->get_result();
-
 } else {
-
     $books = $conn->query($sql);
 }
-
 
 include 'includes/header.php';
 ?>

@@ -3,225 +3,96 @@
 require_once 'db.php';
 require_once 'admin_auth.php';
 $pageTitle = 'Reports';
-
-
 // Report 1: Sales within a date range.
 $startDate = $_GET['start_date'] ?? date('Y-m-01');
 $endDate = $_GET['end_date'] ?? date('Y-m-d');
-
 $sales = null;
 $salesTotal = 0;
 $salesCount = 0;
+if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate) && $startDate <= $endDate) {
 
-if (
-    preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) &&
-    preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate) &&
-    $startDate <= $endDate
-) {
-
-    $stmt = $conn->prepare(
-        "SELECT
-            b.ISBN,
-            b.title,
-            SUM(coi.quantity) AS copies_sold,
-            SUM(coi.quantity * coi.unit_price) AS total_sales
-
-         FROM Customer_Orders co
-
-         JOIN Customer_Order_Items coi
-            ON coi.order_id = co.order_id
-
-         JOIN Books b
-            ON b.ISBN = coi.ISBN
-
-         WHERE co.order_date >= ?
-           AND co.order_date < DATE_ADD(?, INTERVAL 1 DAY)
-           AND co.status IN ('Paid', 'Shipped', 'Completed')
-
-         GROUP BY b.ISBN, b.title
-         ORDER BY total_sales DESC"
-    );
+    $stmt = $conn->prepare("SELECT Books.ISBN,Books.title,SUM(Customer_Order_Items.quantity) AS copies_sold,
+            SUM(Customer_Order_Items.quantity * Customer_Order_Items.unit_price) AS total_sales FROM Customer_Orders
+         JOIN Customer_Order_Items ON Customer_Order_Items.order_id = Customer_Orders.order_id
+         JOIN Books ON Books.ISBN = Customer_Order_Items.ISBN
+         WHERE Customer_Orders.order_date >= ? AND Customer_Orders.order_date < DATE_ADD(?, INTERVAL 1 DAY) 
+         AND Customer_Orders.status IN ('Paid', 'Shipped', 'Completed') GROUP BY Books.ISBN, Books.title ORDER BY total_sales DESC");
 
     $stmt->bind_param('ss', $startDate, $endDate);
     $stmt->execute();
-
     $sales = $stmt->get_result();
-
     while ($row = $sales->fetch_assoc()) {
         $salesTotal += (float)$row['total_sales'];
         $salesCount += (int)$row['copies_sold'];
     }
-
     // Run the query again to display its rows.
     $stmt->execute();
     $sales = $stmt->get_result();
 }
 
-
 // Report 2: Top 5 customers during the last 3 months.
-$topCustomers = $conn->query(
-    "SELECT
-        u.user_id,
-        CONCAT(u.first_name, ' ', u.last_name) AS customer_name,
-        u.email,
-        SUM(co.total_amount) AS total_purchases
-
-     FROM Customer_Orders co
-
-     JOIN Users u
-        ON u.user_id = co.customer_id
-
-     WHERE co.order_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
-       AND co.status IN ('Paid', 'Shipped', 'Completed')
-
-     GROUP BY
-        u.user_id,
-        u.first_name,
-        u.last_name,
-        u.email
-
-     ORDER BY total_purchases DESC
-     LIMIT 5"
-);
-
+$topCustomers = $conn->query("SELECT Users.user_id,CONCAT(Users.first_name, ' ', Users.last_name) AS customer_name,Users.email,
+    SUM(Customer_Orders.total_amount) AS total_purchases FROM Customer_Orders
+     JOIN Users ON Users.user_id = Customer_Orders.customer_id
+     WHERE Customer_Orders.order_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH) AND Customer_Orders.status IN ('Paid', 'Shipped', 'Completed')
+     GROUP BY Users.user_id ORDER BY total_purchases DESC LIMIT 5");
 
 // Report 3: Top 3 selling books in a selected category.
-$categories = [
-    'Science',
-    'Art',
-    'Religion',
-    'History',
-    'Geography'
-];
-
+$categories = ['Science','Art','Religion','History','Geography'];
 $selectedCategory = $_GET['category'] ?? 'Science';
+if (!in_array($selectedCategory, $categories, true)) {$selectedCategory = 'Science';}
 
-if (!in_array($selectedCategory, $categories, true)) {
-    $selectedCategory = 'Science';
-}
-
-$stmt = $conn->prepare(
-    "SELECT
-        b.ISBN,
-        b.title,
-        SUM(coi.quantity) AS copies_sold
-
-     FROM Customer_Order_Items coi
-
-     JOIN Customer_Orders co
-        ON co.order_id = coi.order_id
-
-     JOIN Books b
-        ON b.ISBN = coi.ISBN
-
-     WHERE b.category = ?
-       AND co.status IN ('Paid', 'Shipped', 'Completed')
-
-     GROUP BY b.ISBN, b.title
-     ORDER BY copies_sold DESC
-     LIMIT 3"
-);
+$stmt = $conn->prepare("SELECT Books.ISBN,Books.title,SUM(Customer_Order_Items.quantity) AS copies_sold FROM Customer_Order_Items
+     JOIN Customer_Orders ON Customer_Orders.order_id = Customer_Order_Items.order_id
+     JOIN Books ON Books.ISBN = Customer_Order_Items.ISBN
+    WHERE Books.category = ? AND Customer_Orders.status IN ('Paid', 'Shipped', 'Completed')
+    GROUP BY Books.ISBN ORDER BY copies_sold DESC LIMIT 3");
 
 $stmt->bind_param('s', $selectedCategory);
 $stmt->execute();
-
 $topBooks = $stmt->get_result();
-
 
 // Report 4: Number of publisher orders for a selected book.
 $selectedISBN = trim($_GET['isbn'] ?? '');
-
 $publisherOrderCount = null;
 $selectedBook = null;
-
-$bookOptions = $conn->query(
-    'SELECT ISBN, title FROM Books ORDER BY title'
-);
-
+$bookOptions = $conn->query('SELECT ISBN, title FROM Books ORDER BY title');
 if ($selectedISBN !== '') {
-
-    $stmt = $conn->prepare(
-        "SELECT ISBN, title
-         FROM Books
-         WHERE ISBN = ?"
-    );
-
+    $stmt = $conn->prepare("SELECT ISBN, title FROM Books WHERE ISBN = ?");
     $stmt->bind_param('s', $selectedISBN);
     $stmt->execute();
-
     $selectedBook = $stmt->get_result()->fetch_assoc();
-
     if ($selectedBook) {
-
-        $stmt = $conn->prepare(
-            "SELECT COUNT(DISTINCT po.order_id) AS order_count
-
-             FROM Publisher_Orders po
-
-             JOIN Publisher_Order_Items poi
-                ON poi.order_id = po.order_id
-
-             WHERE poi.ISBN = ?"
-        );
-
+        $stmt = $conn->prepare("SELECT COUNT(DISTINCT Publisher_Orders.order_id) AS order_count FROM Publisher_Orders 
+        JOIN Publisher_Order_Items ON Publisher_Order_Items.order_id = Publisher_Orders.order_id WHERE Publisher_Order_Items.ISBN = ?");
         $stmt->bind_param('s', $selectedISBN);
         $stmt->execute();
-
-        $publisherOrderCount = (int)$stmt->get_result()
-            ->fetch_assoc()['order_count'];
+        $publisherOrderCount = (int)$stmt->get_result() ->fetch_assoc()['order_count'];
     }
 }
 
-
 // Report 5: Pending publisher orders.
-$pendingOrders = $conn->query(
-    "SELECT
-        po.order_id,
-        poi.ISBN,
-        b.title,
-        poi.quantity,
-        po.order_date,
-        p.name AS publisher_name
-
-     FROM Publisher_Orders po
-
-     JOIN Publishers p
-        ON p.publisher_id = po.publisher_id
-
-     JOIN Publisher_Order_Items poi
-        ON poi.order_id = po.order_id
-
-     JOIN Books b
-        ON b.ISBN = poi.ISBN
-
-     WHERE po.status = 'Pending'
-
-     ORDER BY po.order_date DESC"
-);
+$pendingOrders = $conn->query("SELECT Publisher_Orders.order_id,Publisher_Order_Items.ISBN,Books.title,Publisher_Order_Items.quantity,
+    Publisher_Orders.order_date,Publishers.name AS publisher_name FROM Publisher_Orders
+     JOIN Publishers ON Publishers.publisher_id = Publisher_Orders.publisher_id
+     JOIN Publisher_Order_Items ON Publisher_Order_Items.order_id = Publisher_Orders.order_id
+     JOIN Books ON Books.ISBN = Publisher_Order_Items.ISBN
+     WHERE Publisher_Orders.status = 'Pending' ORDER BY Publisher_Orders.order_date DESC");
 
 
 include 'includes/header.php';
 ?>
-
-
 <div class="page-head">
-
     <div>
         <div class="eyebrow">Analytics</div>
-
         <h1>Reports</h1>
-
         <p class="subtext">
             View bookstore sales, customer activity, and publisher order reports.
         </p>
     </div>
-
 </div>
 
-
 <div class="report-grid">
-
-
     <!-- Report 1 -->
     <section class="report-card wide">
 
@@ -651,24 +522,15 @@ include 'includes/header.php';
                         <?php endwhile; ?>
 
                     <?php else: ?>
-
                         <tr>
                             <td colspan="6" class="empty">
                                 No pending publisher orders.
                             </td>
                         </tr>
-
                     <?php endif; ?>
-
                 </tbody>
-
             </table>
-
         </div>
-
     </section>
-
 </div>
-
-
 <?php include 'includes/footer.php'; ?>
