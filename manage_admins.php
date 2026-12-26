@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 if ($password !== '') {
                     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-                    $stmt = $conn->prepare("UPDATE Users SET username = ?, first_name = ?, last_name = ?,email = ?, phone = ?, password_hash = ?WHERE user_id = ? AND role = 'Admin'");
+                    $stmt = $conn->prepare("UPDATE Users SET username = ?, first_name = ?, last_name = ?,email = ?, phone = ?, password_hash = ? WHERE user_id = ? AND role = 'Admin'");
                     $stmt->bind_param("ssssssi",$username,$firstName,$lastName,$email,$phone,$passwordHash,$editId);
                 } else {
                     // Keep the old password.
