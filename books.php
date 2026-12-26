@@ -196,19 +196,11 @@ include 'includes/header.php';
 <div class="page-head">
 
     <div>
-        <div class="eyebrow">Catalog</div>
-
         <h1>Books Management</h1>
-
         <p class="subtext">
-            Search, add, and update books and their authors from one place.
+            Search, add, and update books and their authors
         </p>
     </div>
-
-    <a class="btn" href="#book-form">
-        ＋ <?= $editBook ? 'Edit book' : 'Add new book' ?>
-    </a>
-
 </div>
 
 
@@ -216,7 +208,7 @@ include 'includes/header.php';
     /* Compact table cells so the whole catalog fits without horizontal scrolling. */
     .table-wrap th, .table-wrap td { padding-left: 10px; padding-right: 10px; }
 
-    /* Floating notification (toast). */
+    /* Floating notification */
     .toast {
         position: fixed; top: 20px; right: 20px; z-index: 1000;
         max-width: 380px; display: flex; align-items: flex-start; gap: 12px;
@@ -253,11 +245,6 @@ include 'includes/header.php';
             <h2>
                 <?= $editBook ? 'Update book' : 'Add a new book' ?>
             </h2>
-
-            <p class="subtext">
-                A book can have multiple authors.
-                Separate author names with commas.
-            </p>
         </div>
 
         <?php if ($editBook): ?>
@@ -478,11 +465,7 @@ include 'includes/header.php';
     <div class="panel-head">
 
         <div>
-            <h2>Book catalog</h2>
-
-            <p class="subtext">
-                Availability is based on current stock.
-            </p>
+            <h2>Books Overview</h2>
         </div>
 
         <span class="muted">

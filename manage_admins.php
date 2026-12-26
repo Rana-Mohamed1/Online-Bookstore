@@ -1,23 +1,15 @@
-
 <?php
 require_once 'db.php';
 require_once 'admin_auth.php';
-
 $pageTitle = 'Admin Management';
-
 $message = '';
 $error = '';
-
 $editId = (int)($_GET['edit'] ?? 0);
-
 // Handle form actions.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     $action = $_POST['action'] ?? '';
-
     // ADD ADMIN
     if ($action === 'add') {
-
         $username = trim($_POST['username'] ?? '');
         $firstName = trim($_POST['first_name'] ?? '');
         $lastName = trim($_POST['last_name'] ?? '');
@@ -25,78 +17,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone = trim($_POST['phone'] ?? '');
         $password = $_POST['password'] ?? '';
         $confirmPassword = $_POST['confirm_password'] ?? '';
-
-        if (
-            $username === '' || $firstName === '' ||
-            $lastName === '' || $email === '' ||
-            $password === '' || $confirmPassword === ''
-        ) {
+        if ($username === '' || $firstName === '' || $lastName === '' || $email === '' || $password === '' || $confirmPassword === '') {
             $error = 'Please fill in all required fields.';
-
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = 'Please enter a valid email address.';
-
         } elseif ($password !== $confirmPassword) {
             $error = 'Passwords do not match.';
-
         } else {
-
-            $check = $conn->prepare(
-                "SELECT user_id FROM Users
-                 WHERE username = ? OR email = ?"
-            );
-
+            $check = $conn->prepare("SELECT user_id FROM Users WHERE username = ? OR email = ?");
             $check->bind_param("ss", $username, $email);
             $check->execute();
-
             if ($check->get_result()->num_rows > 0) {
-
                 $error = 'Username or email already exists.';
-
             } else {
-
                 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
                 $role = 'Admin';
-
-                $stmt = $conn->prepare(
-                    "INSERT INTO Users
-                    (username, password_hash, first_name, last_name,
-                     email, phone, role)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)"
-                );
-
-                $stmt->bind_param(
-                    "sssssss",
-                    $username,
-                    $passwordHash,
-                    $firstName,
-                    $lastName,
-                    $email,
-                    $phone,
-                    $role
-                );
-
+                $stmt = $conn->prepare("INSERT INTO Users (username, password_hash, first_name, last_name,email, phone, role) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("sssssss",$username,$passwordHash,$firstName,$lastName,$email,$phone,$role);
                 if ($stmt->execute()) {
                     $message = 'Admin account created successfully.';
                 } else {
                     $error = 'Could not create admin account.';
                 }
-
                 $stmt->close();
             }
-
             $check->close();
         }
-
         $editId = 0;
     }
 
-
     // UPDATE ADMIN
     elseif ($action === 'update') {
-
         $editId = (int)($_POST['edit_id'] ?? 0);
-
         $username = trim($_POST['username'] ?? '');
         $firstName = trim($_POST['first_name'] ?? '');
         $lastName = trim($_POST['last_name'] ?? '');
@@ -105,180 +57,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = $_POST['password'] ?? '';
         $confirmPassword = $_POST['confirm_password'] ?? '';
 
-        if (
-            $username === '' || $firstName === '' ||
-            $lastName === '' || $email === ''
-        ) {
+        if ($username === '' || $firstName === '' || $lastName === '' || $email === '') {
             $error = 'Please fill in all required fields.';
-
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = 'Please enter a valid email address.';
-
         } elseif ($password !== $confirmPassword) {
             $error = 'Passwords do not match.';
-
         } else {
-
             // Check username and email, excluding this admin.
-            $check = $conn->prepare(
-                "SELECT user_id FROM Users
-                 WHERE (username = ? OR email = ?)
-                 AND user_id != ?"
-            );
-
+            $check = $conn->prepare("SELECT user_id FROM Users WHERE (username = ? OR email = ?) AND user_id != ?");
             $check->bind_param("ssi", $username, $email, $editId);
             $check->execute();
-
             if ($check->get_result()->num_rows > 0) {
-
                 $error = 'Username or email already exists.';
-
             } else {
-
                 if ($password !== '') {
-
                     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-
-                    $stmt = $conn->prepare(
-                        "UPDATE Users
-                         SET username = ?, first_name = ?, last_name = ?,
-                             email = ?, phone = ?, password_hash = ?
-                         WHERE user_id = ? AND role = 'Admin'"
-                    );
-
-                    $stmt->bind_param(
-                        "ssssssi",
-                        $username,
-                        $firstName,
-                        $lastName,
-                        $email,
-                        $phone,
-                        $passwordHash,
-                        $editId
-                    );
-
+                    $stmt = $conn->prepare("UPDATE Users SET username = ?, first_name = ?, last_name = ?,email = ?, phone = ?, password_hash = ?WHERE user_id = ? AND role = 'Admin'");
+                    $stmt->bind_param("ssssssi",$username,$firstName,$lastName,$email,$phone,$passwordHash,$editId);
                 } else {
-
                     // Keep the old password.
-                    $stmt = $conn->prepare(
-                        "UPDATE Users
-                         SET username = ?, first_name = ?, last_name = ?,
-                             email = ?, phone = ?
-                         WHERE user_id = ? AND role = 'Admin'"
-                    );
-
-                    $stmt->bind_param(
-                        "sssssi",
-                        $username,
-                        $firstName,
-                        $lastName,
-                        $email,
-                        $phone,
-                        $editId
-                    );
+                    $stmt = $conn->prepare("UPDATE Users SET username = ?, first_name = ?, last_name = ?, email = ?, phone = ? WHERE user_id = ? AND role = 'Admin'");
+                    $stmt->bind_param("sssssi",$username,$firstName,$lastName,$email,$phone,$editId);
                 }
-
                 if ($stmt->execute() && $stmt->affected_rows >= 0) {
                     $message = 'Admin details updated successfully.';
                     $editId = 0;
                 } else {
                     $error = 'Could not update admin account.';
                 }
-
                 $stmt->close();
             }
-
             $check->close();
         }
     }
 
-
     // DELETE ADMIN
     elseif ($action === 'delete') {
-
         $deleteId = (int)($_POST['admin_id'] ?? 0);
-
         if ($deleteId === (int)$_SESSION['user_id']) {
-
             $error = 'You cannot delete your own account.';
-
         } else {
-
-            $countResult = $conn->query(
-                "SELECT COUNT(*) AS total
-                 FROM Users
-                 WHERE role = 'Admin'"
-            );
-
+            $countResult = $conn->query("SELECT COUNT(*) AS total FROM Users WHERE role = 'Admin'");
             $adminCount = (int)$countResult->fetch_assoc()['total'];
-
             if ($adminCount <= 1) {
-
                 $error = 'You cannot delete the last admin account.';
-
             } else {
-
-                $stmt = $conn->prepare(
-                    "DELETE FROM Users
-                     WHERE user_id = ? AND role = 'Admin'"
-                );
-
+                $stmt = $conn->prepare("DELETE FROM Users WHERE user_id = ? AND role = 'Admin'");
                 $stmt->bind_param("i", $deleteId);
-
                 try {
-
                     if ($stmt->execute() && $stmt->affected_rows > 0) {
                         $message = 'Admin account deleted successfully.';
                     } else {
                         $error = 'Admin account was not found.';
                     }
-
                 } catch (mysqli_sql_exception $e) {
                     $error = 'Cannot delete this admin account.';
                 }
-
                 $stmt->close();
             }
         }
-
         $editId = 0;
     }
 }
 
-
 // Get admin data for editing.
 $adminToEdit = null;
-
 if ($editId > 0) {
-
-    $stmt = $conn->prepare(
-        "SELECT user_id, username, first_name, last_name, email, phone
-         FROM Users
-         WHERE user_id = ? AND role = 'Admin'"
-    );
-
+    $stmt = $conn->prepare("SELECT user_id, username, first_name, last_name, email, phone FROM Users WHERE user_id = ? AND role = 'Admin'");
     $stmt->bind_param("i", $editId);
     $stmt->execute();
-
     $adminToEdit = $stmt->get_result()->fetch_assoc();
-
     $stmt->close();
-
     if (!$adminToEdit) {
         $error = 'Admin account not found.';
         $editId = 0;
     }
 }
-
-
 // Get all admins.
-$admins = $conn->query(
-    "SELECT user_id, username, first_name, last_name, email, phone
-     FROM Users
-     WHERE role = 'Admin'
-     ORDER BY user_id"
-);
-
+$admins = $conn->query("SELECT user_id, username, first_name, last_name, email, phone FROM Users WHERE role = 'Admin' ORDER BY user_id");
 include 'includes/header.php';
 ?>
 

@@ -1,55 +1,29 @@
-
 <?php
 require_once 'db.php';
 require_once 'admin_auth.php';
 $pageTitle = 'Dashboard';
-
 $counts = [];
-
-$queries = [
-    'books' => "SELECT COUNT(*) AS n FROM Books",
-    'publishers' => "SELECT COUNT(*) AS n FROM Publishers",
+$queries = ['books' => "SELECT COUNT(*) AS n FROM Books",'publishers' => "SELECT COUNT(*) AS n FROM Publishers",
     'pending' => "SELECT COUNT(*) AS n FROM Publisher_Orders WHERE status='Pending'",
-    'low' => "SELECT COUNT(*) AS n FROM Books WHERE stock_quantity <= stock_threshold"
-];
+    'low' => "SELECT COUNT(*) AS n FROM Books WHERE stock_quantity <= stock_threshold"];
 
 foreach ($queries as $key => $sql) {
     $row = $conn->query($sql)->fetch_assoc();
     $counts[$key] = (int)$row['n'];
 }
 
-$recent = $conn->query("
-    SELECT
-        po.order_id,
-        po.order_date,
-        po.status,
-        p.name AS publisher_name,
-        GROUP_CONCAT(
-            CONCAT(b.title, ' (', poi.quantity, ')')
-            SEPARATOR ', '
-        ) AS items
-    FROM Publisher_Orders po
-    JOIN Publishers p
-        ON p.publisher_id = po.publisher_id
-    JOIN Publisher_Order_Items poi
-        ON poi.order_id = po.order_id
-    JOIN Books b
-        ON b.ISBN = poi.ISBN
-    GROUP BY
-        po.order_id,
-        po.order_date,
-        po.status,
-        p.name
-    ORDER BY po.order_date DESC
-    LIMIT 6
-");
+$recent = $conn->query("SELECT Publisher_Orders.order_id,Publisher_Orders.order_date,Publisher_Orders.status,Publishers.name AS publisher_name,
+    GROUP_CONCAT(CONCAT(Books.title, ' (', Publisher_Order_Items.quantity, ')') SEPARATOR ', ') AS items FROM Publisher_Orders
+    JOIN Publishers ON Publishers.publisher_id = Publisher_Orders.publisher_id
+    JOIN Publisher_Order_Items ON Publisher_Order_Items.order_id = Publisher_Orders.order_id
+    JOIN Books ON Books.ISBN = Publisher_Order_Items.ISBN
+    GROUP BY Publisher_Orders.order_id ORDER BY Publisher_Orders.order_date DESC LIMIT 5");
 
 include 'includes/header.php';
 ?>
 
 <div class="page-head">
     <div>
-        <h1>Admin Dashboard</h1>
         <p class="subtext">
             A quick overview of your bookstore inventory and publisher activity.
         </p>

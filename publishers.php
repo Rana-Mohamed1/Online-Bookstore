@@ -90,9 +90,6 @@ include 'includes/header.php';
 <div class="page-head">
     <div>
         <h1>Publishers & Orders</h1>
-        <p class="subtext">
-            Manage publishers and handle automatic book replenishment orders.
-        </p>
     </div>
 </div>
 

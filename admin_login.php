@@ -1,54 +1,28 @@
-
 <?php
 require_once 'db.php';
-
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-
 $error = '';
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
-
     if ($username === '' || $password === '') {
-
         $error = 'Please enter username and password.';
-
     } else {
-
-        $stmt = $conn->prepare(
-            "SELECT user_id, username, password_hash,
-                    first_name, role
-             FROM Users
-             WHERE username = ?"
-        );
-
+        $stmt = $conn->prepare("SELECT user_id, username, password_hash,first_name, role FROM Users WHERE username = ?");
         $stmt->bind_param('s', $username);
         $stmt->execute();
-
         $admin = $stmt->get_result()->fetch_assoc();
-
-        if (
-            $admin &&
-            password_verify($password, $admin['password_hash']) &&
-            $admin['role'] === 'Admin'
-        ) {
-
+        if ($admin && password_verify($password, $admin['password_hash']) && $admin['role'] === 'Admin') {
             session_regenerate_id(true);
-
             $_SESSION['user_id'] = $admin['user_id'];
             $_SESSION['username'] = $admin['username'];
             $_SESSION['first_name'] = $admin['first_name'];
             $_SESSION['role'] = $admin['role'];
-
             header('Location: admin_dashboard.php');
             exit;
-
         } else {
-
             $error = 'Invalid admin username or password.';
         }
     }
