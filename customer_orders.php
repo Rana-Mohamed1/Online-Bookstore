@@ -1,4 +1,4 @@
-```php
+
 <?php
 session_start();
 
@@ -196,4 +196,3 @@ $orders = $stmt->get_result();
 
 </body>
 </html>
-```
