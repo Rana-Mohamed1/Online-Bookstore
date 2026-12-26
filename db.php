@@ -1,4 +1,3 @@
-
 <?php
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -14,11 +13,9 @@ try {
     http_response_code(500);
     exit("Database connection failed. Check that XAMPP MySQL is running and the database exists.");
 }
-
 function h($value): string {
     return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
-
 function redirect_to(string $url): never {
     header("Location: " . $url);
     exit;

@@ -1,4 +1,3 @@
-
 <?php
 $pageTitle = $pageTitle ?? 'Online Bookstore';
 $currentPage = basename($_SERVER['PHP_SELF']);
